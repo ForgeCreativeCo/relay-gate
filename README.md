@@ -22,6 +22,10 @@ Relay Gate is a PWA: once it is online (GitHub Pages works), you can install it 
 
 The manifest's `id` is `/relay-gate/`. Every project on forgecreativeco.github.io shares one site, and browsers read an app's `id` from the site root, so a bare `./` would give every project the same id and the browser would treat them as one app ("Open in app" on another project's page). Give each project its own, e.g. `/nomad-horizon/`.
 
+## Graphics
+
+Each arena has its own lighting, reflections and colour grade. Floor markings, weathering and selected contact shadows are baked into the existing ground textures. High retains ambient occlusion, bloom and dynamic shadows. Low keeps the arena colours and baked details. Both settings adapt internal resolution to frame time. Turn on **Show FPS** in the menu to see the result on your device.
+
 ## How a run plays
 
 Every run opens with the arena's intro: the camera sweeps over what matters there (the gate and the survivors' camp; the leech conduits and the breaker; the fabricators, the slag, the tunnels and the dispatch gate; a payphone, the strip and its shops; the lab, the find and her desk) while Mara says what to do about it, then settles behind you. The first time you see an arena's intro you watch it through; after that any key, click or tap skips it. The shots and Mara's lines are `intro` in each arena's file.

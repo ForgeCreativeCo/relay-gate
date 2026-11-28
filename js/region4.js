@@ -68,7 +68,7 @@ function neonSign(text, hex, w, h) {
   c.clearRect(0, 0, PX, PY); c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round';
   let size = PY * .74; const font = () => { c.font = `italic 900 ${size}px "Arial Black", Impact, sans-serif`; }; font();
   const m = c.measureText(text).width; if (m > PX * .9) { size *= PX * .9 / m; font(); }
-  for (const [blur, lw, col] of [[28, 10, hex], [12, 6, hex], [0, 2.2, '#ffffff']]) { c.shadowColor = hex; c.shadowBlur = blur; c.strokeStyle = col; c.lineWidth = lw; c.strokeText(text, PX / 2, PY / 2 + size * .04); }
+  for (const [blur, lw, col] of [[20, 8, hex], [6, 5, hex], [0, 1.8, '#fff8f6']]) { c.shadowColor = hex; c.shadowBlur = blur; c.strokeStyle = col; c.lineWidth = lw; c.strokeText(text, PX / 2, PY / 2 + size * .04); }
   t.update(); t.hasAlpha = true;
   const mat = new B.StandardMaterial('signM_' + text, S); mat.disableLighting = true; mat.emissiveTexture = t; mat.opacityTexture = t; mat.backFaceCulling = false;
   const p = B.MeshBuilder.CreatePlane('sign_' + text, { width: w, height: h }, S); p.material = mat; p.isPickable = false; signs.push(t);
@@ -80,6 +80,8 @@ export function buildRegion(M) {
   G.open = [OUT, ALLEY, ARC, DOOR_S, DOOR_W]; G.flames = [];
   const paint = [], oil = [];
   G.decalHints = { paint, oil, scorch: [[START.x, START.z, 2.4]], puddles: [[-4, -14, 1.6], [10, 4, 1.4], [-24, 2, 1.8], [33, -22, 1.5]], puddleN: 45, puddleCol: 'rgba(34,30,62,.55)', noDebris: true };
+  G.decalHints.stencils = [[14, -18, 'EXIT', 3.5, 'rgba(203,202,207,.43)'],
+    [40, -17.8, 'NO PARKING', 5, 'rgba(216,173,94,.54)']];
 
   const mat = (n, h, o) => makeMat(S, n, h, o), conc = { tex: M.conc.diffuseTexture, bump: M.conc.bumpTexture }, lit = (n, hex) => mat(n, '#000000', { unlit: true, emissive: hex });
   const MAT = {
@@ -224,7 +226,11 @@ export function buildRegion(M) {
     let n = 0; const cab = (x, z, back) => { const k = n++; gbox(g.trim, { x, y: .95, z, w: .8, h: 1.9, d: .8, uv: .6, tint: sr(.8, 1.3) }); if (back) return;
       gbox(g['scr' + k % 3], { x, y: 1.32, z: z - .41, w: .56, h: .46, d: .03, ao: false }); gbox(g[k % 2 ? 'neonM' : 'neonC'], { x, y: 1.77, z: z - .41, w: .68, h: .13, d: .03, ao: false }); gbox(g.dark, { x, y: .98, z: z - .5, w: .72, h: .08, d: .24, ao: false }); };
     const row = (xa, xb, z, both) => { for (let x = xa + .45; x < xb; x += .9) { cab(x, both ? z - .4 : z); if (both) cab(x, z + .4, true); } ob((xa + xb) / 2, z, (xb - xa) / 2, both ? .8 : .42, 1.9); };
-    row(-38.6, -23.2, 30.5); row(-36.6, -33, 24.4, true); row(-29, -25.4, 24.4, true); row(-34.2, -28.8, 27.8, true);
+    const cabinets = [[-38.6, -23.2, 30.5, false], [-36.6, -33, 24.4, true], [-29, -25.4, 24.4, true], [-34.2, -28.8, 27.8, true]];
+    G.decalHints.contacts = cabinets.map(([xa, xb, z, both]) => {
+      row(xa, xb, z, both);
+      return [(xa + xb) / 2, z, (xb - xa) / 2, both ? .8 : .42];
+    });
     gbox(g.trim, { x: -24.8, y: .55, z: 22, w: 2.6, h: 1.1, d: 1, uv: .5 }); gbox(g.neonC, { x: -24.8, y: 1.12, z: 21.48, w: 2.5, h: .05, d: .05, ao: false }); ob(-24.8, 22, 1.3, .5, 1.1);   // the change counter
     G.lightSources.push({ pos: V(-35, 3, 26.5), color: C(NEON.M), range: 11, intensity: 1.2 }, { pos: V(-27, 3, 27), color: C(NEON.C), range: 11, intensity: 1.2 });
     /* the alley beside it: a fence across the far end, bins */
@@ -278,10 +284,11 @@ function arrival(c, size = 1) {
 
 /* ---------- how 1984 looks and sounds: night, rain, sodium light and neon ---------- */
 const LOOK = {
-  sky: '#06050c', fog: '#0b0916', fogD: .0095, hemiSky: '#9088d0', hemiGround: '#241e32', hemiI: 1.1,
-  sun: '#a9baf4', sunI: .85, sunDir: [-.35, -1, .3], exposure: 1.55, contrast: 1.3, sat: 14, bloomW: .75, bloomT: .45, glowI: 1.15,
+  sky: '#090813', fog: '#171226', fogD: .013, hemiSky: '#9b99d4', hemiGround: '#2c263b', hemiI: 1.06,
+  sun: '#afc4ff', sunI: .87, sunDir: [-.35, -1, .3], exposure: 1.48, contrast: 1.25, sat: 12, bloomW: .59, bloomT: .59, glowI: 1.03,
+  grade: [329, 14, 237, 14], vignette: 1.4, road: '#484d61',
   weatherK: 2.5,   // rain: far more of it than there is ash anywhere else, and each drop gone in half a second
-  env: { zenith: [10, 10, 26], horizon: [58, 30, 80], ground: [10, 9, 16], sun: .12, gate: 0 },
+  env: { zenith: [19, 24, 55], horizon: [96, 47, 113], ground: [15, 12, 28], sun: .15, gate: 0, key: [.65, .78, 1], panel: 100, fill: [.31, .76, 1] },
 };
 /* rain, running all the time under the music: the steady first half of "Gentle rain 07" (it thins out after that), turned up, since it's a quiet recording */
 const AMBIENCE = [{ name: 'ambRain', url: 'sfx/ambience-rain.mp3', from: 0, to: 45, gain: 2.5, layer: true }];

@@ -140,9 +140,9 @@ export function buildRegion(M) {
 
   const S = scene, mat = (n, h, o) => makeMat(S, n, h, o);
   const MAT = {
-    floor: mat('fFloor', '#5a554f', { tex: M.crate.albedoTexture, bump: M.crate.bumpTexture, spec: .12, power: 24 }),
-    wall: mat('fWall', '#6e6660', { tex: M.conc.diffuseTexture, bump: M.conc.bumpTexture }),
-    trim: mat('fTrim', '#3b3936', { tex: M.crate.albedoTexture, bump: M.crate.bumpTexture, spec: .15 }),
+    floor: mat('fFloor', '#6a6156', { tex: M.crate.albedoTexture, bump: M.crate.bumpTexture, spec: .16, power: 28 }),
+    wall: mat('fWall', '#766860', { tex: M.conc.diffuseTexture, bump: M.conc.bumpTexture }),
+    trim: mat('fTrim', '#424950', { tex: M.crate.albedoTexture, bump: M.crate.bumpTexture, spec: .19 }),
     window: mat('fWindow', '#000000', { unlit: true, emissive: '#c8742e' }),
     hot: mat('fHot', '#000000', { unlit: true, emissive: '#9a3a10' }),   // ingots still cooling
     rust: M.rust,
@@ -271,8 +271,17 @@ export function buildRegion(M) {
     ob(cx, z, L / 2, .7, .9); };
   const ingots = (x, z, ry = 0) => { for (let k = 0; k < 3; k++) for (let j = 0; j < 4 - k; j++) gbox(g.trim, { x: x + (j - (3 - k) / 2) * .58, y: .13 + k * .26, z, w: .5, h: .24, d: 1.3, ry, tint: sr(.8, 1.1) }); ob(x, z, 1.2, .7, .8); };
   const barrel = (x, z) => { gcyl(g.rust, { r0: .32, h: .9, seg: 10, x, y: .45, z }); ob(x, z, .32, .32, .9); };
-  press(-26, 0); press(25, 8);
-  conveyor(-34, -20, -10); conveyor(15, 27, -13);
+  G.decalHints.contacts = [];
+  G.decalHints.stencils = [[0, -8, 'CASTING HALL', 8, 'rgba(241,176,88,.52)'],
+    [-20, -23, 'SLAG DRAIN', 5, 'rgba(241,176,88,.48)'], [26, -23, 'SLAG DRAIN', 5, 'rgba(241,176,88,.48)']];
+  for (const [x, z] of [[-26, 0], [25, 8]]) {
+    press(x, z);
+    G.decalHints.contacts.push([x, z, 1.6, 1.6]);
+  }
+  for (const [x0, x1, z] of [[-34, -20, -10], [15, 27, -13]]) {
+    conveyor(x0, x1, z);
+    G.decalHints.contacts.push([(x0 + x1) / 2, z, (x1 - x0) / 2, .7]);
+  }
   ingots(-5.5, 4); ingots(5.5, -14); ingots(20, -4); ingots(-31, 19); ingots(-31, -20); ingots(16.5, 13); ingots(-17, -4);
   gbox(g.trim, { x: 0, y: .35, z: 12, w: 4, h: .7, d: 2, uv: .5 }); for (let k = -1; k <= 1; k++) gbox(g.hot, { x: k * 1.2, y: .72, z: 12, w: .9, h: .04, d: 1.4, ao: false }); ob(0, 12, 2, 1, .7);   // casting moulds
   barrel(29, 20); barrel(29.8, 20.6); barrel(-33, -24); barrel(33, -23.5); barrel(-15, 22);
@@ -383,10 +392,11 @@ const WARN = () => .22 + .2 * (.5 + .5 * Math.sin(G.t * 14));
 
 /* ---------- how the Foundry looks and sounds: dark, warm firelight, soot in the air ---------- */
 const LOOK = {
-  sky: '#0d0907', fog: '#120c08', fogD: .011, hemiSky: '#a08a74', hemiGround: '#201610', hemiI: .55,
-  sun: '#ffcf9a', sunI: .8, sunDir: [-.35, -1, .3], exposure: 1.45, contrast: 1.3, sat: -10, bloomW: .65, bloomT: .5, glowI: 1.05,
+  sky: '#100b09', fog: '#261812', fogD: .017, hemiSky: '#a3a4a4', hemiGround: '#342019', hemiI: .56,
+  sun: '#ffd29a', sunI: .85, sunDir: [-.48, -1, .3], exposure: 1.4, contrast: 1.26, sat: -4, bloomW: .54, bloomT: .62, glowI: .99,
+  grade: [32, 24, 205, 8], vignette: 1.6,
   weatherK: .35,   // soot drifting in the air
-  env: { zenith: [30, 22, 18], horizon: [96, 62, 40], ground: [16, 12, 10], sun: .2, gate: .6 },
+  env: { zenith: [42, 39, 40], horizon: [134, 69, 38], ground: [21, 14, 12], sun: .33, gate: .36, panel: 34 },
 };
 /* "Metalurgists at the foundry": the first 3 min 40 s (the rest of the recording is near silence), turned up, since it was recorded quietly.
    Over it, now and then, the "Carbon foundry" stinger swells up. */

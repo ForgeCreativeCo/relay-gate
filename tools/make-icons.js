@@ -17,7 +17,8 @@ function png(size, rgba) {
 }
 
 /* ---------- the design, in the game's colours ---------- */
-const VOID = [13, 15, 14], CORE = [26, 33, 33], GATE = [31, 224, 255], NODE = [200, 250, 255];
+const VOID = [10, 15, 24], CORE = [32, 48, 62], GATE = [95, 217, 243], NODE = [223, 251, 255];
+const STEEL = [85, 107, 125], RIM = [182, 204, 212], HEAT = [244, 171, 99];
 const mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
 /* distance to a flat-topped hexagon's edge, measured like a radius (the gate's discs and ring are six-sided) */
 const hex = (x, y) => Math.max(Math.abs(x) * .866 + Math.abs(y) * .5, Math.abs(y));
@@ -25,13 +26,22 @@ const hex = (x, y) => Math.max(Math.abs(x) * .866 + Math.abs(y) * .5, Math.abs(y
 function shade(x, y, k) {
   const r = Math.hypot(x, y);
   let c = mix(CORE, VOID, Math.min(1, r / 1.25));                                     // a dark pool, lighter in the middle
-  const R = .62 * k, W = .07 * k, h = hex(x, y), d = Math.abs(h - R);
-  if (h < R - W) c = mix(c, GATE, .16 + .1 * (1 - h / R));                            // the gate's field, faintly lit
-  c = mix(c, GATE, Math.min(1, Math.exp(-((d / (.16 * k)) ** 2)) * .55));             // glow around the ring
-  if (d < W) c = mix(c, mix(GATE, NODE, .25), Math.min(1, (W - d) / (W * .35)));      // the ring itself
+  const R = .52 * k, h = hex(x, y), d = Math.abs(h - R);
+  if (h < R - .07 * k) {
+    const spokes = Math.cos(8 * Math.atan2(y, x) + 34 * r) ** 8;
+    c = mix(c, GATE, .06 + .12 * (1 - h / R) + .06 * spokes);
+  }
+  c = mix(c, GATE, Math.exp(-((d / (.10 * k)) ** 2)) * .44);
+  const housing = Math.abs(h - .64 * k);
+  if (housing < .067 * k) {
+    const bevel = Math.max(0, 1 - housing / (.067 * k));
+    c = mix(c, mix(STEEL, RIM, bevel * Math.max(.14,.65 - y * .55)), .9);
+  }
+  if (d < .029 * k) c = mix(c, mix(GATE, NODE, .42), Math.min(1, (.029 * k - d) / (.013 * k)));
+  if (Math.abs(h - .34 * k) < .009 * k) c = mix(c, GATE, .47);
   for (let n = 0; n < 6; n++) {                                                       // six nodes around the ring
-    const a = Math.PI / 2 + n * Math.PI / 3, dn = Math.hypot(x - Math.cos(a) * R, y - Math.sin(a) * R);
-    if (dn < .085 * k) c = mix(c, NODE, Math.min(1, (.085 * k - dn) / (.03 * k)));
+    const a = Math.PI / 2 + n * Math.PI / 3, dn = Math.hypot(x - Math.cos(a) * .64 * k, y - Math.sin(a) * .64 * k);
+    if (dn < .056 * k) c = mix(c, n === 0 ? HEAT : NODE, Math.min(1, (.056 * k - dn) / (.017 * k)));
   }
   return c;
 }

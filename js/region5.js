@@ -113,7 +113,7 @@ function panel(name, w, h, px, draw, glow = .25) {
 function marbleTex(S) {
   const N = 512, t = new B.DynamicTexture('marbleTex', { width: N, height: N }, S, true), c = t.getContext(), h = N / 2;
   for (let j = 0; j < 2; j++) for (let i = 0; i < 2; i++) { const x = i * h, y = j * h, light = (i + j) % 2 === 0;
-    c.fillStyle = light ? '#cfc8bb' : '#aaa499'; c.fillRect(x, y, h, h);
+    c.fillStyle = light ? '#d6d0c5' : '#a0a5a9'; c.fillRect(x, y, h, h);
     const gr = c.createLinearGradient(x, y, x + h, y + h); gr.addColorStop(0, 'rgba(255,255,255,.08)'); gr.addColorStop(1, 'rgba(0,0,0,.05)'); c.fillStyle = gr; c.fillRect(x, y, h, h);
     c.save(); c.beginPath(); c.rect(x, y, h, h); c.clip();
     for (let k = 0; k < 5; k++) { c.strokeStyle = `rgba(${light ? '120,112,100' : '96,92,88'},${sr(.08, .2)})`; c.lineWidth = sr(.6, 2.2); c.beginPath(); let px = x + sr(-20, h), py = y + sr(0, h); c.moveTo(px, py);
@@ -194,7 +194,10 @@ export function buildRegion(M) {
   for (const x of [-1.5, 1.5]) { for (const s of [-1, 1]) gbox(g.beige, { x: x + s * .55, y: 1.05, z: -49.5, w: .14, h: 2.1, d: .5 }); gbox(g.beige, { x, y: 2.17, z: -49.5, w: 1.24, h: .16, d: .5, ao: false }); gbox(g.led, { x: x + .3, y: 2.26, z: -49.7, w: .14, h: .03, d: .05, ao: false }); }
   /* the front desk, low enough to shoot over: a long counter with a stone top, screens on it */
   { const z = -38.5; gbox(g.trim, { x: 0, y: .5, z, w: 6, h: 1, d: .9, uv: .4 }); gbox(g.stone, { x: 0, y: 1.03, z, w: 6.2, h: .07, d: 1.05, ao: false }); gbox(g.blue, { x: 0, y: .55, z: z - .46, w: 5.8, h: .1, d: .02, ao: false });
-    for (const x of [-1.8, 1.8]) crt(x, z + .2, 1.05); ob(0, z, 3.1, .52, 1.05); }
+    for (const x of [-1.8, 1.8]) crt(x, z + .2, 1.05); ob(0, z, 3.1, .52, 1.05);
+    G.decalHints.contacts = [[0, z, 3.1, .52]];
+    G.decalHints.stencils = [[0, -45, 'RECEPTION', 5, 'rgba(42,69,96,.45)']];
+  }
   /* benches along the walls, planters in the corners, the company's name over the way on to the checkpoint */
   for (const [x, z] of [[-11, -47], [11, -47], [-11, -36], [11, -36]]) { gbox(g.trim, { x, y: .22, z, w: .6, h: .44, d: 2.4 }); gbox(g.stone, { x, y: .47, z, w: .7, h: .06, d: 2.5, ao: false }); ob(x, z, .35, 1.25, .5); }
   for (const [x, z] of [[-12.8, -50.8], [12.8, -50.8], [-12.8, -33.2], [12.8, -33.2]]) plant(x, z);
@@ -298,11 +301,12 @@ function setDoors(broken, quiet) {
 
 /* ---------- how Origin looks and sounds: bright, flat and clean, the opposite of everywhere else ---------- */
 const LOOK = {
-  sky: '#08090a', fog: '#0d0e10', fogD: .006, hemiSky: '#eef1f6', hemiGround: '#84878e', hemiI: .9,
-  sun: '#fbfaf4', sunI: .6, sunDir: [-.3, -1, .25], exposure: 1.15, contrast: 1.2, sat: -6, bloomW: .45, bloomT: .7, glowI: .8,
+  sky: '#0b1014', fog: '#161e24', fogD: .008, hemiSky: '#e3edf4', hemiGround: '#747e8b', hemiI: .86,
+  sun: '#fff6e7', sunI: .67, sunDir: [-.3, -1, .25], exposure: 1.14, contrast: 1.22, sat: -11, bloomW: .38, bloomT: .74, glowI: .76,
+  grade: [42, 8, 215, 9], vignette: .95,
   weatherK: .04,   // barely a mote of dust
   bright: true,
-  env: { zenith: [150, 154, 160], horizon: [210, 212, 214], ground: [90, 92, 96], sun: .15, gate: 0 },
+  env: { zenith: [132, 149, 165], horizon: [202, 211, 216], ground: [83, 91, 105], sun: .18, gate: 0, panel: 58 },
 };
 /* two recordings running together the whole time: the computers ("Weird technology", ten seconds, turned up) and the machinery behind
    the walls ("Glitch in the lab") */

@@ -27,7 +27,8 @@ function blotches(x, N, count, rgb, amax, rmax) {
 function specks(x, N, count, light, dark) { for (let k = 0; k < count; k++) { x.fillStyle = rnd() < .5 ? 'rgba(255,255,255,' + light + ')' : 'rgba(0,0,0,' + dark + ')'; const s = rnd() < .8 ? 1 : 2; x.fillRect(R(0, N), R(0, N), s, s); } }
 function normalFrom(src, strength) {
   const N = src.width, d = src.getContext('2d').getImageData(0, 0, N, N).data, o = cnv(N), oc = o.getContext('2d'), id = oc.createImageData(N, N), D = id.data;
-  const h = (x, y) => d[((((y + N) % N) * N) + ((x + N) % N)) * 4] / 255;
+  // All source tiles are powers of two. Wrap the height taps across their seams.
+  const mask = N - 1, h = (x, y) => d[(((y & mask) * N) + (x & mask)) * 4] / 255;
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
     const dx = (h(x + 1, y) - h(x - 1, y)) * strength, dy = (h(x, y + 1) - h(x, y - 1)) * strength, l = Math.hypot(dx, dy, 1), k = (y * N + x) * 4;
     D[k] = (-dx / l * .5 + .5) * 255; D[k + 1] = (dy / l * .5 + .5) * 255; D[k + 2] = (1 / l * .5 + .5) * 255; D[k + 3] = 255; }
@@ -37,7 +38,14 @@ function normalFrom(src, strength) {
 function concreteC() { const N = 512, c = cnv(N), x = c.getContext('2d'); x.fillStyle = '#d2cec7'; x.fillRect(0, 0, N, N);
   noise(x, N, 6, .55); noise(x, N, 24, .45); noise(x, N, 96, .35); noise(x, N, 256, .3, 'overlay');
   blotches(x, N, 18, '60,55,50', .18, 120); streaks(x, N, 46, '40,36,32', .22); cracks(x, N, 14, 'rgba(30,28,26,.55)', 1.4); specks(x, N, 2400, .22, .22);
-  x.strokeStyle = 'rgba(30,28,26,.25)'; x.lineWidth = 1.5; for (let k = 0; k <= N; k += 128) { x.beginPath(); x.moveTo(0, k); x.lineTo(N, k); x.stroke(); }
+  for (let k = 0; k < N; k += 128) {
+    x.fillStyle = 'rgba(42,40,35,.32)'; x.fillRect(0, k, N, 2);
+    x.fillStyle = 'rgba(245,236,216,.17)'; x.fillRect(0, k + 2, N, 2);
+    for (let bolt = 24; bolt < N; bolt += 128) {
+      x.fillStyle = 'rgba(28,28,25,.36)'; x.fillRect(bolt, k + 12, 5, 5);
+      x.fillStyle = 'rgba(245,236,216,.26)'; x.fillRect(bolt, k + 16, 5, 1);
+    }
+  }
   return c; }
 function pavingC() { const N = 512, c = cnv(N), x = c.getContext('2d'); x.fillStyle = '#c4c0b8'; x.fillRect(0, 0, N, N);
   noise(x, N, 8, .45); noise(x, N, 64, .35); noise(x, N, 256, .3, 'overlay');
@@ -59,13 +67,17 @@ function metalC() { const N = 512, c = cnv(N), x = c.getContext('2d'); x.fillSty
     if (w > h) { const s = w * R(.3, .7); split(px, py, s, h, dep + 1); split(px + s, py, w - s, h, dep + 1); } else { const s = h * R(.3, .7); split(px, py, w, s, dep + 1); split(px, py + s, w, h - s, dep + 1); } })(0, 0, N, N, 0);
   rects.forEach(([px, py, w, h]) => { x.fillStyle = 'rgba(' + (rnd() < .5 ? '255,255,255' : '0,0,0') + ',' + R(0, .06) + ')'; x.fillRect(px, py, w, h);
     x.strokeStyle = 'rgba(18,20,24,.75)'; x.lineWidth = 2.2; x.strokeRect(px + 1, py + 1, w - 2, h - 2);
-    x.strokeStyle = 'rgba(255,255,255,.16)'; x.lineWidth = 1; x.strokeRect(px + 3, py + 3, w - 6, h - 6);
+    x.strokeStyle = 'rgba(255,255,255,.30)'; x.lineWidth = 1.1; x.strokeRect(px + 3, py + 3, w - 6, h - 6);
     if (rnd() < .6) { x.fillStyle = 'rgba(15,16,18,.6)'; for (let k = 8; k < w - 6; k += 18) { x.fillRect(px + k, py + 6, 2.4, 2.4); x.fillRect(px + k, py + h - 8, 2.4, 2.4); } } });
   x.strokeStyle = 'rgba(255,255,255,.14)'; x.lineWidth = .8; for (let k = 0; k < 110; k++) { const a = R(0, N), b = R(0, N), r = R(4, 24), t = R(0, 6.28); x.beginPath(); x.moveTo(a, b); x.lineTo(a + Math.cos(t) * r, b + Math.sin(t) * r); x.stroke(); }
   streaks(x, N, 24, '30,24,18', .2);
   return c; }
 function clothC() { const N = 256, c = cnv(N), x = c.getContext('2d'); x.fillStyle = '#cfcabe'; x.fillRect(0, 0, N, N);
-  noise(x, N, 16, .4); noise(x, N, 128, .3, 'overlay'); x.fillStyle = 'rgba(0,0,0,.07)'; for (let k = 0; k < N; k += 3) { x.fillRect(0, k, N, 1); x.fillRect(k, 0, 1, N); }
+  noise(x, N, 16, .4); noise(x, N, 128, .3, 'overlay');
+  for (let k = 0; k < N; k += 4) {
+    x.fillStyle = 'rgba(15,14,11,.15)'; x.fillRect(0, k, N, 1); x.fillRect(k, 0, 1, N);
+    x.fillStyle = 'rgba(251,243,222,.10)'; x.fillRect(0, k + 1, N, 1); x.fillRect(k + 1, 0, 1, N);
+  }
   blotches(x, N, 8, '50,40,30', .18, 60); return c; }
 
 export function makeTextures(scene) {
@@ -110,11 +122,12 @@ export function makeMat(scene, name, hex, o = {}) {
   return m;
 }
 
-/* The Ash & Neon palette, locked in from the look test. */
+/* Dead City: amber dust, cold steel and the cyan relay. */
 export const LOOK = {
-  sky: '#4a443d', fog: '#4a443d', fogD: .016, hemiSky: '#b0a494', hemiGround: '#2d2824', hemiI: .82,
-  sun: '#e6d2b4', sunI: 1.15, sunDir: [-.55, -1, .4], ground: '#7d756b', road: '#5c5852', build: '#a39a8f', rubble: '#8a8178',
-  machine: '#ff2a2a', gate: '#1fe0ff', human: '#ffb24a', exposure: 1.5, contrast: 1.3, sat: -22, bloomW: .55, bloomT: .55, glowI: .9,
+  sky: '#433a33', fog: '#50463b', fogD: .019, hemiSky: '#a1a9b4', hemiGround: '#44413d', hemiI: .83,
+  sun: '#ffdbab', sunI: 1.16, sunDir: [-.65, -1, .42], ground: '#796b5b', road: '#53585f', build: '#aca193', rubble: '#90857a',
+  machine: '#ff2a2a', gate: '#1fe0ff', human: '#ffb24a', exposure: 1.42, contrast: 1.28, sat: -16, bloomW: .43, bloomT: .61, glowI: .85,
+  grade: [38, 22, 216, 7], vignette: 1.4,
   weatherK: 1,   // how much ash drifts through the air
   env: null,     // reflection sky colours (look.js makeEnvironment); null keeps the outdoor sky
   bright: false, // a mostly white arena: the HUD puts more shadow behind its text
@@ -128,31 +141,31 @@ export function makeMaterials(scene, T) {
     ground: mat('ground', LOOK.ground, { tex: T.dirt, bump: T.dirtN, bumpLevel: .6, rough: .95 }),
     road: mat('road', LOOK.road, { tex: T.asph, bump: T.asphN, bumpLevel: .5, rough: .82 }),
     pave: mat('pave', '#9a948a', { tex: T.pave, bump: T.paveN, bumpLevel: .6, rough: .88 }),
-    conc: mat('conc', LOOK.build, { tex: T.conc, bump: T.concN, bumpLevel: .8, rough: .92 }),
+    conc: mat('conc', LOOK.build, { tex: T.conc, bump: T.concN, bumpLevel: .8, rough: .92, spec: .065, power: 24 }),
     rubble: mat('rubble', LOOK.rubble, { tex: T.conc, bump: T.concN, bumpLevel: 1, rough: .95 }),
     lane: mat('lane', '#9a8442', { tex: T.asph, rough: .75 }),
     rust: mat('rust', '#6a5040', { tex: T.metal, bump: T.metalN, bumpLevel: .6, metal: .35, rough: .7 }),
     trunk: mat('trunk', '#4a4038', { tex: T.cloth, rough: .95 }),
-    mech: mat('mech', '#5c616b', { tex: T.metal, bump: T.metalN, bumpLevel: .9, metal: .35, rough: .45, env: 1.5 }),
-    mechDark: mat('mechDark', '#363a42', { tex: T.metal, bump: T.metalN, bumpLevel: .9, metal: .35, rough: .5, env: 1.5 }),
+    mech: mat('mech', '#727986', { tex: T.metal, bump: T.metalN, bumpLevel: .9, metal: .48, rough: .38, env: 1.45 }),
+    mechDark: mat('mechDark', '#3c424c', { tex: T.metal, bump: T.metalN, bumpLevel: .9, metal: .29, rough: .58, env: 1.2 }),
     eye: mat('eye', '#000000', { unlit: true, emissive: LOOK.machine }),
     beam: mat('beam', '#000000', { unlit: true, emissive: LOOK.machine, alpha: .07, add: true }),
     charge: mat('charge', '#000000', { unlit: true, emissive: LOOK.machine }),
     bolt: mat('bolt', '#000000', { unlit: true, emissive: LOOK.machine }),
     ring: mat('ring', '#000000', { unlit: true, emissive: LOOK.machine, alpha: .3, add: true }),
-    gateFrame: mat('gateFrame', '#555963', { tex: T.metal, bump: T.metalN, metal: .4, rough: .38, env: 1.5 }),
+    gateFrame: mat('gateFrame', '#687685', { tex: T.metal, bump: T.metalN, metal: .52, rough: .34, env: 1.55 }),
     gateNode: mat('gateNode', '#000000', { unlit: true, emissive: LOOK.gate }),
     gateDisc: mat('gateDisc', '#000000', { unlit: true, emissive: LOOK.gate, alpha: .3, add: true }),
-    uniform: mat('uniform', '#59663f', { tex: T.cloth, rough: 1 }), armor: mat('armor', '#4b5136', { tex: T.metal, bump: T.metalN, metal: .2, rough: .6 }),
-    medic: mat('medic', '#4d5560', { tex: T.cloth, rough: 1 }), medicArmor: mat('medicArmor', '#7a6a4a', { tex: T.metal, bump: T.metalN, metal: .2, rough: .6 }),
+    uniform: mat('uniform', '#697457', { tex: T.cloth, rough: 1 }), armor: mat('armor', '#596047', { tex: T.metal, bump: T.metalN, metal: .2, rough: .57 }),
+    medic: mat('medic', '#536579', { tex: T.cloth, rough: 1 }), medicArmor: mat('medicArmor', '#8f7650', { tex: T.metal, bump: T.metalN, metal: .2, rough: .54 }),
     gun: mat('gun', '#2a2c31', { tex: T.metal, metal: .7, rough: .35 }), skin: mat('skin', '#8a6a52', { rough: .7 }),
     visor: mat('visor', '#000000', { unlit: true, emissive: '#ffb24a' }),
     /* the squad: the player's operator kit (olive, amber) and Mara's medic gear (slate, green) */
-    fatigue: mat('fatigue', '#6a7448', { tex: T.cloth, rough: 1 }), carrier: mat('carrier', '#33382a', { tex: T.cloth, rough: 1 }),
+    fatigue: mat('fatigue', '#778262', { tex: T.cloth, rough: 1 }), carrier: mat('carrier', '#394134', { tex: T.cloth, rough: 1 }),
     pad: mat('pad', '#363b2c', { tex: T.metal, bump: T.metalN, metal: .2, rough: .6 }), webbing: mat('webbing', '#2f3328', { tex: T.cloth, rough: 1 }),
     radioPack: mat('radioPack', '#535a3c', { tex: T.cloth, rough: 1 }), idStripe: mat('idStripe', '#d08a2a', { tex: T.metal, rough: 1 }),
     boot: mat('boot', '#2a2c31', { tex: T.metal, rough: 1 }), sole: mat('sole', '#151618'), glove: mat('glove', '#26282b', { tex: T.cloth, rough: 1 }),
-    coat: mat('coat', '#4a5560', { tex: T.cloth, rough: 1 }), coatPanel: mat('coatPanel', '#4a5560', { tex: T.cloth, twoSided: true }),
+    coat: mat('coat', '#526579', { tex: T.cloth, rough: 1 }), coatPanel: mat('coatPanel', '#526579', { tex: T.cloth, twoSided: true }),
     hood: mat('hood', '#363d45', { tex: T.cloth, twoSided: true }), trousers: mat('trousers', '#403d37', { tex: T.cloth, rough: 1 }),
     medScarf: mat('medScarf', '#8a7650', { tex: T.cloth, rough: 1 }), wrap: mat('wrap', '#857c68', { tex: T.cloth, rough: 1 }),
     bone: mat('bone', '#cfc6ae', { tex: T.cloth, rough: 1 }), medRed: mat('medRed', '#9c2f1c'),

@@ -3,7 +3,8 @@
    is kept for when there isn't. The 3D engine and the fonts come from CDNs at fixed versions, so the kept copy is used first. */
 const CACHE = 'relay-gate';
 /* fetched as soon as it's installed, so it can start offline straight away; the sound effects are kept as the game loads them */
-const CORE = ['./', 'index.html', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png',
+const CORE = ['./', 'index.html', 'visual.css', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png',
+  'icons/icon-maskable-512.png', 'icons/apple-touch-icon.png',
   ...['actors', 'audio', 'combat', 'core', 'crucible', 'cuts', 'ending', 'firstmachine', 'fx', 'game', 'gate', 'geo', 'infiltrator', 'input', 'intro', 'look', 'loot', 'machines', 'main', 'nav', 'pillars', 'region1', 'region2', 'region3', 'region4', 'region5', 'rooms', 'save', 'survival', 'tex', 'ui'].map(f => `js/${f}.js`),
   'https://cdn.jsdelivr.net/npm/babylonjs@7.31.0/babylon.js'];
 const PINNED = /^https:\/\/(cdn\.jsdelivr\.net|fonts\.googleapis\.com|fonts\.gstatic\.com)\//;

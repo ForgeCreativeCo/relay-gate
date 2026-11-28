@@ -46,7 +46,9 @@ const mark = n => { try { performance.mark('relay-' + n); } catch (e) {} };
   /* switch arena: remember it and load again (through the address when the choice can't be kept, or the address is what chose) */
   const play = (which) => { let ok = false; try { localStorage.setItem(ARENA_KEY, which.id); ok = localStorage.getItem(ARENA_KEY) === which.id; } catch (e) {}
     if (ok && !location.search) location.reload(); else location.search = which.num === '01' ? '' : `?region=${+which.num}`; };
-  Object.assign(LOOK, REGION.look || {}); G.R = REGION; document.body.classList.toggle('bright', !!LOOK.bright);
+  Object.assign(LOOK, REGION.look || {}); G.R = REGION;
+  document.body.dataset.arena = HERE.id;
+  document.body.classList.toggle('bright', !!LOOK.bright);
   /* ask for the account save straight away, in parallel with building the region */
   /* (the ending saves nothing: it isn't a run of the city, and must leave the city's record alone) */
   G.save = ENDING ? { where: '', load: async () => null, peek: async () => null, soon() {}, now: async () => {}, wipe: async () => {} } : makeSave(REGION.save); const savedP = G.save.load();
@@ -70,7 +72,7 @@ const mark = n => { try { performance.mark('relay-' + n); } catch (e) {} };
   G.boom = (pos, i) => { boomL.position.copyFrom(pos); boomL.position.y += 1.5; boomL.intensity = Math.max(boomL.intensity, i); };
 
   /* materials, effects, post-processing */
-  mark('engine'); makeEnvironment(scene, LOOK.env);
+  mark('engine'); makeEnvironment(scene, LOOK.env, LOOK.sunDir);
   const T = makeTextures(scene); const M = G.M = makeMaterials(scene, T);
   G.glow = new B.GlowLayer('glow', scene, { mainTextureSamples: 1, blurKernelSize: 48 }); G.glow.intensity = LOOK.glowI;
   /* only things that actually glow go through the glow pass (it used to redraw every mesh in the scene a second time, as black) */
@@ -81,12 +83,12 @@ const mark = n => { try { performance.mark('relay-' + n); } catch (e) {} };
   try { if (B.SSAO2RenderingPipeline.IsSupported) { ssao = new B.SSAO2RenderingPipeline('ssao', scene, { ssaoRatio: .5, blurRatio: .5 }, [cam], true); ssao.radius = 1.4; ssao.totalStrength = 1.2; ssao.base = .15; ssao.samples = 12; ssao.maxZ = 110; ssao.minZAspect = .5; ssao.expensiveBlur = false; ssaoOn = true; } } catch (e) { ssao = null; }
   const pipe = new B.DefaultRenderingPipeline('pipe', true, scene, [cam]);
   pipe.fxaaEnabled = true; pipe.bloomKernel = 64; pipe.bloomScale = .5; pipe.bloomWeight = LOOK.bloomW; pipe.bloomThreshold = LOOK.bloomT;
-  pipe.grain.animated = true; pipe.grain.intensity = 4; pipe.chromaticAberration.aberrationAmount = 2.5; pipe.chromaticAberration.radialIntensity = .8;   // a hint of lens fringing at the edges, not a smear
   const ip = pipe.imageProcessing; ip.toneMappingEnabled = true; ip.toneMappingType = B.ImageProcessingConfiguration.TONEMAPPING_ACES; ip.exposure = LOOK.exposure; ip.contrast = LOOK.contrast;
-  ip.vignetteEnabled = true; ip.vignetteWeight = 1.8; ip.vignetteColor = new B.Color4(0, 0, 0, 0);
-  /* grade: warm highlights, so fire and lamplight glow against the ash (a teal shadow tint was tried, but mixed with firelight into green) */
+  ip.vignetteEnabled = true; ip.vignetteWeight = LOOK.vignette; ip.vignetteColor = new B.Color4(0, 0, 0, 0);
   const curves = new B.ColorCurves(); curves.globalSaturation = LOOK.sat;
-  curves.highlightsHue = 35; curves.highlightsDensity = 30; curves.highlightsSaturation = 20;
+  const [highHue, highDensity, shadowHue, shadowDensity] = LOOK.grade;
+  curves.highlightsHue = highHue; curves.highlightsDensity = highDensity;
+  curves.shadowsHue = shadowHue; curves.shadowsDensity = shadowDensity;
   ip.colorCurvesEnabled = true; ip.colorCurves = curves;
   G.look = { hemi, sun, ip, curves, pipe };   // for the city's ending, which turns the sky from ash to blue
   /* Resolution governor. High aims for the display's full sharpness (up to 2x on high-density screens), Low for 1x.
@@ -106,7 +108,9 @@ const mark = n => { try { performance.mark('relay-' + n); } catch (e) {} };
     const h = q !== 'low'; G.settings.quality = h ? 'high' : 'low';
     RES.max = h ? Math.min(window.devicePixelRatio || 1, 2) : 1; RES.floor = h ? .6 : .5; RES.scale = Math.min(RES.max, Math.max(RES.floor, RES.scale)); RES.hold = 0; applyRes();
     /* FXAA smooths edges; 4x multisampling on top of it cost a fifth of the frame for little visible difference */
-    sun.shadowEnabled = h; pipe.bloomEnabled = h; pipe.grainEnabled = h; pipe.chromaticAberrationEnabled = h; pipe.samples = 1; G.glow.blurKernelSize = h ? 48 : 24;
+    // Keep the existing shadow and AO budgets, and leave the separate grain and lens-fringe passes off.
+    sun.shadowEnabled = h; pipe.bloomEnabled = h; pipe.samples = 1; G.glow.blurKernelSize = h ? 42 : 24;
+    groundDetail.setQuality(h);
     if (ssao && ssaoOn !== h) { try { const mgr = scene.postProcessRenderPipelineManager; if (h) mgr.attachCamerasToRenderPipeline('ssao', cam); else mgr.detachCamerasFromRenderPipeline('ssao', cam); ssaoOn = h; } catch (e) {} }
     G.FX.weather.emitRate = (h ? 480 : 200) * (reduced ? .4 : 1) * LOOK.weatherK; fit(); if (G.save) G.save.soon();
   };
@@ -120,7 +124,9 @@ const mark = n => { try { performance.mark('relay-' + n); } catch (e) {} };
   const hint = $('soundHint'), hintT = setInterval(() => { const on = !G.audio.ctx || G.audio.ctx.state === 'running' || G.started; hint.hidden = on;
     if (!on) hint.textContent = (G.input && G.input.mode === 'touch' ? 'Tap' : 'Click') + ' anywhere for sound'; else clearInterval(hintT); }, 400);
   G.progress = freshProgress(); G.inv = newInventory();
-  mark('materials'); G.region = REGION.build(M); mark('region'); G.nav = makeNav(); mark('nav'); makeGroundDetail(scene); mark('ground'); if (!G.decalHints.noDebris) scatterDebris(scene, M); mark('world');   // (1984 hasn't been wrecked yet)
+  mark('materials'); G.region = REGION.build(M); mark('region'); G.nav = makeNav(); mark('nav');
+  const groundDetail = makeGroundDetail(scene);
+  mark('ground'); if (!G.decalHints.noDebris) scatterDebris(scene, M); mark('world');   // (1984 hasn't been wrecked yet)
   G.CB = makeCombat(M); G.drops = makeDrops(M);
   G.input = makeInput(canvas); G.UI = makeUI(); G.game = makeGame(); G.intro = makeIntro();
   G.player = new Player(); G.actors.push(G.player); G.player.pos.set(REGION.start.x, 0, REGION.start.z);
@@ -142,6 +148,22 @@ const mark = n => { try { performance.mark('relay-' + n); } catch (e) {} };
   portrait.addEventListener('change', upright);
 
   /* ---------- the loop ---------- */
+  const shadowOffset = sun.direction.scale(70);
+  const centerAtmosphere = () => {
+    sun.position.copyFrom(cam.target).subtractInPlace(shadowOffset);
+    G.FX.weatherAt.set(cam.target.x, 2, cam.target.z);
+  };
+  G.look.centerAtmosphere = centerAtmosphere;
+  const assignLights = target => {
+    const nearest = G.lightSources.map(s => [s, dist2(target, s.pos)])
+      .filter(([s, d]) => d < 42 && s.intensity > .01).sort((a, b) => a[1] - b[1]).slice(0, 2);
+    pool.forEach((pl, i) => {
+      const s = nearest[i]?.[0];
+      pl.src = s || null;
+      pl.l.intensity = s ? s.intensity : 0;
+      if (s) { pl.l.position.copyFrom(s.pos); pl.l.diffuse.copyFrom(s.color); pl.l.range = s.range; }
+    });
+  };
   let lightT = 0;
   function step(dt) {
     G.t += dt; G.frame = (G.frame || 0) + 1; const P = G.player, p = P.pos;
@@ -162,8 +184,7 @@ const mark = n => { try { performance.mark('relay-' + n); } catch (e) {} };
     /* hand the pooled lights to the nearest fires, lamps and the gate */
     lightT -= dt;
     if (lightT <= 0) { lightT = .4;
-      const near = G.lightSources.map(s => [s, dist2(p, s.pos)]).filter(x => x[1] < 42 && x[0].intensity > .01).sort((a, b) => a[1] - b[1]).slice(0, 2);   // a lamp that's switched off doesn't take a slot
-      pool.forEach((pl, i) => { const s = near[i] && near[i][0]; pl.src = s || null; if (s) { pl.l.position.copyFrom(s.pos); pl.l.diffuse.copyFrom(s.color); pl.l.range = s.range; } else pl.l.intensity = 0; });
+      assignLights(p);
       let best = null, bd = 35; for (const a of G.actors) if (a.parts && a.alive && !a.dormant && a.partAlive('head')) { const d = dist2(p, a.pos); if (d < bd) { bd = d; best = a; } }
       if (best !== spotOwner) { spotOwner = best; if (best) { spot.parent = best.head; spot.position.set(0, 0, .7); spot.direction.set(0, -.55, 1); } }
     }
@@ -174,8 +195,7 @@ const mark = n => { try { performance.mark('relay-' + n); } catch (e) {} };
     cam.radius += (G.zoom - cam.radius) * damp(6, dt);
     B.Vector3.LerpToRef(cam.target, V(p.x, 0, p.z), damp(6, dt), cam.target);
     if (G.shake > 0) { const s = (reduced ? .3 : 1) * G.shake * .35; cam.target.x += (Math.random() * 2 - 1) * s; cam.target.z += (Math.random() * 2 - 1) * s; G.shake = Math.max(0, G.shake - dt * 2.2); }
-    sun.position.copyFrom(cam.target).subtractInPlace(sun.direction.scale(70));
-    G.FX.weatherAt.set(cam.target.x, 2, cam.target.z);
+    centerAtmosphere();
     G.UI.update(dt);
   }
   G.step = step;
@@ -188,7 +208,7 @@ const mark = n => { try { performance.mark('relay-' + n); } catch (e) {} };
   const open = new Set(ARENAS.filter(a => { if (!a.lock || a === HERE) return true; try { return beaten(JSON.parse(localStorage.getItem(a.lock))); } catch (e) { return false; } }));
   const offer = () => { G.otherArenas = ARENAS.filter(a => a !== HERE && open.has(a)).map(a => ({ label: a.go, use: () => play(a) })); };   // the end of a run offers them too
   for (const a of ARENAS) { const b = document.createElement('button'); b.className = 'btn'; b.type = 'button'; b.setAttribute('aria-pressed', String(a === HERE));
-    const show = () => { const on = open.has(a); b.disabled = !on; b.classList.toggle('locked', !on); b.textContent = on ? a.label : 'Locked'; b.title = on ? '' : a.why; };
+    const show = () => { const on = open.has(a); b.disabled = !on; b.classList.toggle('locked', !on); b.textContent = on ? a.label : `${a.label} · Locked`; b.title = on ? '' : a.why; };
     show(); b.onclick = () => { if (a !== HERE && open.has(a)) play(a); }; pick.append(b);
     if (!open.has(a)) G.save.peek(a.lock).then(st => { if (beaten(st)) { open.add(a); show(); offer(); } }); }
   offer();
@@ -200,6 +220,21 @@ const mark = n => { try { performance.mark('relay-' + n); } catch (e) {} };
   fit();
   mark('save-start'); let saved = await savedP; mark('save-done');
   const info = $('titleInfo'), cont = $('contBtn');
+  const titleShot = REGION.intro[HERE.id === 'y1984' || HERE.id === 'origin' ? 1 : 0];
+  const frameTitle = () => {
+    cam.alpha = titleShot.a; cam.beta = titleShot.b; cam.radius = titleShot.r;
+    cam.target.set(...titleShot.at);
+    const aspect = engine.getRenderWidth() / Math.max(1, engine.getRenderHeight());
+    if (aspect >= 1) {
+      // Pan left in camera space so the landmark sits beside the menu.
+      const offset = Math.min(2, aspect) * cam.radius * .14;
+      cam.target.x += Math.sin(cam.alpha) * offset;
+      cam.target.z -= Math.cos(cam.alpha) * offset;
+    }
+    centerAtmosphere();
+    assignLights(cam.target);
+  };
+  window.addEventListener('resize', () => { if (!G.started) frameTitle(); });
   const SETTINGS = { quality: 'high', controls: 'auto', fps: false, volume: .8, ambience: .6, music: .6, mute: false };
   const describe = () => { info.textContent = `${[REGION.blurb, REGION.titleNote(saved)].filter(Boolean).join(' ')} Your record saves to ${G.save.where}.`; };
   const showError = (what, e) => { console.error(e); info.textContent = `${what}: ${(e && e.message) || e}. Reload the page to try again.`; };
@@ -210,7 +245,8 @@ const mark = n => { try { performance.mark('relay-' + n); } catch (e) {} };
     G.progress = freshProgress(); G.settings = Object.assign({}, SETTINGS);
     if (s) { const p = s.progress || {}; G.progress.best = p.best || 0; G.progress.bestLevel = p.bestLevel || 0; G.progress.seenIntro = !!p.seenIntro; G.progress.seenOutro = !!p.seenOutro; G.progress.seenScene = !!p.seenScene; G.progress.beatBoss = !!p.beatBoss; G.progress.fastest = p.fastest || 0; G.settings = Object.assign({}, SETTINGS, s.settings || {}); }
     G.game.spawnAll(); G.game.applyGate();
-    const st = REGION.start; G.player.respawn(st.x, st.z); cam.target.set(st.x, 0, st.z); G.ally.teleportNear(G.player.pos);
+    const st = REGION.start; G.player.respawn(st.x, st.z); G.ally.teleportNear(G.player.pos);
+    frameTitle();
     G.setQuality(G.settings.quality); G.audio.apply(); if (G.settings.controls !== 'auto') G.input.setMode(G.settings.controls, true); $('fps').hidden = !G.settings.fps;
     G.UI.objective('Survive');
   }

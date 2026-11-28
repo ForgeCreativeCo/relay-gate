@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0d0f0e">
+<meta name="theme-color" content="#10151b">
 <script>
 /* Installable from the browser (a PWA): the manifest, the home-screen icon on iPhones, a service worker that lets it start offline once
    played, and the title screen's Install button. It runs here in the head so it is listening before the browser decides the page can be
@@ -38,7 +38,7 @@
 <title>Relay Gate</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600&family=Saira+Stencil+One&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Chakra+Petch:wght@400;500;600&display=swap">
 <style>
 /* Layout: full-bleed 3D scene; HUD pinned to the corners like a salvaged military display; menus are panels over the frozen scene. One committed dark look. */
 :root{
@@ -274,6 +274,7 @@ body[data-mode="touch"] .choice .key{display:none}
 }
 @media (prefers-reduced-motion:reduce){.obj.flash{animation:none}.feed div{transition:none}}
 </style>
+<link rel="stylesheet" href="visual.css">
 
 <canvas id="c" aria-label="Relay Gate game view"></canvas>
 
@@ -320,7 +321,7 @@ body[data-mode="touch"] .choice .key{display:none}
 <section class="screen" id="title">
   <div class="titlebox">
     <div class="sub" id="titleTag">Survival</div>
-    <h1>Relay Gate</h1>
+    <h1>Relay <span>Gate</span></h1>
     <p class="muted" id="titleInfo">Checking for your save…</p>
     <div class="row">
       <button class="btn primary" id="contBtn" type="button" disabled>Start</button>

@@ -34,6 +34,7 @@ export function buildRegion(M) {
   for (const [cx, cz, along] of [[0, 15.5, 'x'], [0, 62.5, 'x'], [42.5, 80, 'z']])            // zebra crossings
     for (let k = -3; k <= 3; k++) paint.push(along === 'x' ? [cx + k * 1.1, cz - 1.4, cx + k * 1.1, cz + 1.4, .45, '200,192,170', .13] : [cx - 1.4, cz + k * 1.1, cx + 1.4, cz + k * 1.1, .45, '200,192,170', .13]);
   G.decalHints = { scorch: [], oil: [], bounds: [-20, -18, 72, 162], res: [1024, 2048], paint, skids: { n: 10, x: [-3, 3], z: [16, 60] }, puddles: [[0, -6, 1.4], [-6, 2, 1], [6, 6, 1.2]] };
+  G.decalHints.stencils = [[50, 139, 'RELAY ACCESS', 8, 'rgba(203,183,140,.36)']];
   const BK = Buckets(40), RUB = [[], [], []], SAND = [];
   /* The ending (ending.js) builds this same city to mend it on screen, so it needs the pieces apart: each ruin on its own (`piece`), and
      the wreckage in small chunks it can clear one place at a time (FINE). What stays as it is (the streets' fountain, the rail lines,
@@ -239,6 +240,8 @@ export function buildRegion(M) {
   const sand = B.MeshBuilder.CreateCapsule('sandbag', { radius: .17, height: .75, tessellation: 8, subdivisions: 1 }, scene);
   sand.bakeTransformIntoVertices(B.Matrix.RotationZ(Math.PI / 2).multiply(B.Matrix.Scaling(1, .6, 1))); sand.material = M.sand; sand.receiveShadows = true; sand.isPickable = false; sand.thinInstanceAdd(SAND); G.sg.addShadowCaster(sand); if (E) E.thin.push({ mesh: sand, list: SAND });
 
+  G.decalHints.contacts = G.obstacles.filter(o => o.h <= 2.5 && o.hw >= .55 && o.hd >= .55)
+    .map(o => [o.x, o.z, o.hw, o.hd]);
   return { gate };
 }
 

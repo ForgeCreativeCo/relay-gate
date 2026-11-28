@@ -181,6 +181,8 @@ export function buildRegion(M) {
   crate(-7.2, -6, .1); crate(-6, -6.3, -.2); crate(-7, -4.9, .3, .7); crate(7, -6.4, .15);
 
   /* ---------- the corridor: pipes along the far wall, the door controls ---------- */
+  G.decalHints.stencils = [[2, -4.3, 'GATE CONTROL', 6, 'rgba(169,207,225,.46)'],
+    [42, 6.5, 'COOLING HALL', 7, 'rgba(169,207,225,.43)'], [20, -22.5, 'FREIGHT', 5, 'rgba(217,182,119,.47)']];
   { const g = Geo(); for (const [y, r] of [[3.75, .14], [3.45, .1]]) gcyl(g, { r0: r, h: 21, seg: 8, x: 19.5, y, z: 1.3, rz: Math.PI / 2, ao: false });
     gmesh('pipes', g, M.rust, { freeze: true }); }
   gbox(zones.corridor.g.trim, { x: CONSOLE.x, y: .7, z: 1.25, w: 1.1, h: 1.4, d: .5, ao: false }); ob(CONSOLE.x, 1.25, .55, .25, 1.4);
@@ -206,7 +208,9 @@ export function buildRegion(M) {
       for (let k = -2.6; k <= 2.61; k += .65) for (const s of [-1, 1]) gbox(Y.g.trim, { x: x + k, y: 1.3, z: z + s * 1.22, w: .16, h: 2.4, d: .06, tint: t * .8, ao: false });   // corrugation
       for (const s of [-1, 1]) gbox(Y.g.wall, { x: x + s * 3, y: 1.3, z, w: .1, h: 2.64, d: 2.44, tint: .6, ao: false });                                               // end frames
       ob(x, z, 3.05, 1.25, 2.6); };
-    container(10, -19.5); container(24, -19.5); container(5, -26.5); container(17, -26.5); container(31, -26.5);
+    const freight = [[10, -19.5], [24, -19.5], [5, -26.5], [17, -26.5], [31, -26.5]];
+    for (const [x, z] of freight) container(x, z);
+    G.decalHints.contacts = freight.map(([x, z]) => [x, z, 3.05, 1.25]);
     for (const [x, z] of [[14, -23], [27.5, -23]]) { gbox(Y.g.wall, { x, y: WALL_H / 2, z, w: 1.2, h: WALL_H, d: 1.2, tint: .85, noBottom: true }); gbox(Y.g.trim, { x, y: .2, z, w: 1.4, h: .4, d: 1.4, ao: false }); ob(x, z, .6, .6, WALL_H); }
     crate(-4.8, -30.6, .1, 1, 'bay'); crate(-4.9, -29.2, -.15, 1, 'bay'); crate(-3.5, -30.8, .3, .7, 'bay'); crate(42.6, -30.7, .2, 1, 'bay'); crate(41.2, -30.9, -.1, 1, 'bay'); crate(42.8, -29.3, .1, .7, 'bay');
     crate(34.5, -14.1, .05, 1, 'bay'); crate(-5, -14.2, .2, 1, 'bay'); }
@@ -240,10 +244,11 @@ export function buildRegion(M) {
 
 /* ---------- how the station looks and sounds: dark, cold light, a little dust, and an uneasy drone ---------- */
 const LOOK = {
-  sky: '#06080a', fog: '#06080a', fogD: .01, hemiSky: '#8e9aac', hemiGround: '#1c1e22', hemiI: .5,
-  sun: '#dde8f6', sunI: .75, sunDir: [-.3, -1, .25], exposure: 1.45, contrast: 1.3, sat: -14, bloomW: .6, bloomT: .5, glowI: 1,
+  sky: '#070e15', fog: '#0a141d', fogD: .013, hemiSky: '#8fa9bd', hemiGround: '#29343f', hemiI: .54,
+  sun: '#cae4ff', sunI: .76, sunDir: [-.3, -1, .25], exposure: 1.42, contrast: 1.23, sat: -12, bloomW: .51, bloomT: .56, glowI: .94,
+  grade: [197, 14, 222, 13], vignette: 1.55,
   weatherK: .12,   // a little dust in the air instead of ash
-  env: { zenith: [26, 30, 36], horizon: [62, 70, 80], ground: [12, 13, 16], sun: .1, gate: .7 },
+  env: { zenith: [24, 38, 52], horizon: [57, 77, 96], ground: [13, 18, 24], sun: .16, gate: .55, key: [.68, .85, 1], panel: 44 },
 };
 const AMBIENCE = [{ name: 'ambStation', url: 'sfx/ambience-station.mp3', from: 0, to: 101 }];   // "Drone, unsettling feeling", the whole recording (101 s)
 

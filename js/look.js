@@ -4,20 +4,23 @@ import { B, G, V, R, rnd, inOpen, insideObstacle } from './core.js';
 
 /* ---------- environment: a small sky cube that metal, glass and puddles reflect ---------- */
 /* opts (a region's LOOK.env) can swap the colours, and turn the sun's and the gate's glow down (k = 0 to 1) */
-export function makeEnvironment(scene, opts) {
+export function makeEnvironment(scene, opts, sunDir) {
   const N = 64, faces = [];
   const mix = (a, b, t) => a + (b - a) * t, clamp01 = v => Math.max(0, Math.min(1, v));
-  const E = Object.assign({ zenith: [78, 74, 72], horizon: [176, 156, 130], ground: [44, 40, 36], sun: 1, gate: 1 }, opts);
+  const E = Object.assign({ zenith: [64, 78, 102], horizon: [187, 158, 125], ground: [44, 42, 41], sun: 1, gate: 1 }, opts);
   const zenith = E.zenith, horizon = E.horizon, ground = E.ground;
-  const sun = (() => { const d = [.55, 1, -.4], l = Math.hypot(...d); return d.map(v => v / l); })();   // opposite the light's direction
+  const sunLength = Math.hypot(...sunDir), sun = sunDir.map(v => -v / sunLength);
   const gate = (() => { const d = [0, .12, 1], l = Math.hypot(...d); return d.map(v => v / l); })();   // the relay gate, north
+  const key = E.key || [1, .85, .64], fill = E.fill || [.52, .74, 1], gateTint = [.1, .85, 1];
   const color = (x, y, z) => {
     let c;
     if (y >= 0) { const t = Math.pow(clamp01(y), .55); c = [0, 1, 2].map(i => mix(horizon[i], zenith[i], t)); }
     else { const t = clamp01(-y * 3); c = [0, 1, 2].map(i => mix(horizon[i] * .55, ground[i], t)); }
-    const s = Math.max(0, x * sun[0] + y * sun[1] + z * sun[2]); const sg = (Math.pow(s, 24) * 160 + Math.pow(s, 4) * 40) * E.sun;          // warm glow where the light comes from
+    const s = Math.max(0, x * sun[0] + y * sun[1] + z * sun[2]);
+    const sg = (Math.pow(s, 90) * 200 + Math.pow(s, 15) * 105 + Math.pow(s, 4) * 32) * E.sun;
     const g = Math.max(0, x * gate[0] + y * gate[1] + z * gate[2]); const gg = Math.pow(g, 30) * 90 * E.gate;                                  // a cyan cast toward the gate
-    return [c[0] + sg * 1 + gg * .1, c[1] + sg * .85 + gg * .85, c[2] + sg * .6 + gg];
+    const panel = Math.pow(Math.max(0, -.8 * x + .6 * y), 9) * (E.panel || 0);
+    return c.map((v, i) => v + sg * key[i] + gg * gateTint[i] + panel * fill[i]);
   };
   /* face order +X, -X, +Y, -Y, +Z, -Z */
   const dir = [(u, v) => [1, -v, -u], (u, v) => [-1, -v, u], (u, v) => [u, 1, v], (u, v) => [u, -1, -v], (u, v) => [u, -v, 1], (u, v) => [-u, -v, -1]];
@@ -53,7 +56,32 @@ export function makeGroundDetail(scene) {
   const px = x => (x - X0) * sx, pz = z => (Z1 - z) * sz, pr = r => r * sx;
   const inside = (x, z, m = 0) => inOpen(x, z, m);
   const randIn = (m = .5) => { for (let k = 0; k < 60; k++) { const x = R(X0, X1), z = R(Z0, Z1); if (inside(x, z, m) && !insideObstacle(x, z)) return [x, z]; } return null; };
-  const blob = (ctx, x, z, r, rgba0, rgba1 = 'rgba(0,0,0,0)') => { const g = ctx.createRadialGradient(px(x), pz(z), 0, px(x), pz(z), pr(r)); g.addColorStop(0, rgba0); g.addColorStop(1, rgba1); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(px(x), pz(z), pr(r), 0, 6.283); ctx.fill(); };
+  for (const [x, z, label, width, ink, angle = 0] of H.stencils || []) {
+    col.save();
+    col.translate(px(x), pz(z));
+    col.scale(sx, sz);
+    col.rotate(angle);
+    col.font = 'bold 1px Arial, sans-serif';
+    col.textAlign = 'center';
+    col.textBaseline = 'middle';
+    const size = width / col.measureText(label).width;
+    col.font = `bold ${size}px Arial, sans-serif`;
+    col.fillStyle = ink;
+    col.fillText(label, 0, 0, width);
+    col.fillRect(-width / 2, .43 * size, width, .075 * size);
+    col.restore();
+  }
+  // Bake the perimeter of low, fixed cover into the existing detail layer, including on Low.
+  // Moving and breakable cover must keep its own shadow. The city's restoration fades this layer out.
+  for (const [x, z, hw, hd] of H.contacts || []) {
+    const x0 = px(x - hw), z0 = pz(z + hd), w = hw * sx * 2, h = hd * sz * 2;
+    const spread = .66;
+    for (let band = 4; band >= 1; band--) {
+      const dx = sx * spread * band / 4, dz = sz * spread * band / 4;
+      col.fillStyle = band < 3 ? 'rgba(12,15,18,.11)' : 'rgba(12,15,18,.045)';
+      col.fillRect(x0 - dx, z0 - dz, w + dx * 2, h + dz * 2);
+    }
+  }
   /* irregular shape: a cluster of overlapping soft circles */
   const splat = (ctx, x, z, r, rgba, n = 7, soft = .45) => { for (let k = 0; k < n; k++) { const a = R(0, 6.28), d = R(0, r * .55), rr = r * R(.35, .7);
     const g = ctx.createRadialGradient(px(x + Math.cos(a) * d), pz(z + Math.sin(a) * d), pr(rr) * (1 - soft), px(x + Math.cos(a) * d), pz(z + Math.sin(a) * d), pr(rr));
@@ -100,7 +128,7 @@ export function makeGroundDetail(scene) {
   const puddle = (x, z, r) => { splat(col, x, z, r * 1.3, 'rgba(20,18,16,.14)', 6, .9);
     const blobs = [...Array(7)].map(() => [R(0, 6.28), R(0, r * .5), r * R(.35, .65)]);
     for (const [a, d, rr] of blobs) { const cx = x + Math.cos(a) * d, cz = z + Math.sin(a) * d;
-      for (const [ctx, fill, edge] of [[col, H.puddleCol || 'rgba(150,156,162,.45)', .1], [ruf, 'rgba(0,14,95,1)', .06]]) { const g = ctx.createRadialGradient(px(cx), pz(cz), pr(rr) * (1 - edge), px(cx), pz(cz), pr(rr));
+      for (const [ctx, fill, edge] of [[col, H.puddleCol || 'rgba(127,142,157,.48)', .18], [ruf, 'rgba(0,25,112,1)', .12]]) { const g = ctx.createRadialGradient(px(cx), pz(cz), pr(rr) * (1 - edge), px(cx), pz(cz), pr(rr));
         g.addColorStop(0, fill); g.addColorStop(1, fill.replace(/[\d.]+\)$/, '0)')); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(px(cx), pz(cz), pr(rr), 0, 6.283); ctx.fill(); } } };
   const puddleSpots = (H.puddles || []).slice();
   for (let k = 0; k < (H.puddleN == null ? 30 : H.puddleN); k++) { const p = randIn(1.2); if (p) puddleSpots.push([p[0], p[1], R(.5, 1.6)]); }
@@ -114,9 +142,16 @@ export function makeGroundDetail(scene) {
   m.metallic = 1; m.roughness = 1;   // scaled by the texture channels
   m.transparencyMode = B.PBRMaterial.PBRMATERIAL_ALPHABLEND; m.useSpecularOverAlpha = false; m.useRadianceOverAlpha = false;
   m.usePhysicalLightFalloff = false; m.maxSimultaneousLights = 4; m.environmentIntensity = 3; m.zOffset = -2;
+  // Low reuses the same painted layer with a simpler shader for the largest translucent surface.
+  const low = new B.StandardMaterial('groundDetailLow', scene);
+  low.diffuseTexture = m.albedoTexture;
+  low.useAlphaFromDiffuseTexture = true;
+  low.specularColor.set(0, 0, 0);
+  low.maxSimultaneousLights = 2;
+  low.zOffset = m.zOffset;
   const plane = B.MeshBuilder.CreateGround('groundDetail', { width: W, height: D }, scene);
   plane.position.set((X0 + X1) / 2, .07, (Z0 + Z1) / 2); plane.material = m; plane.receiveShadows = true; plane.isPickable = false; plane.freezeWorldMatrix();
-  return plane;
+  return { setQuality(high) { plane.material = high ? m : low; } };
 }
 
 /* ---------- debris: paper, scrap, glass and brick chips, a few hundred each, one draw call per kind ---------- */

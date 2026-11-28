@@ -100,10 +100,13 @@ export function runEnding(card, opts) {
   const decals = S.getMeshByName('groundDetail'), weather0 = G.FX.weather.emitRate;
   function sky(p) {
     const k = ease(clamp(p, 0, 1)), s = lerpC(F.sky, T.sky, k);
-    S.clearColor.set(s.r, s.g, s.b, 1); S.fogColor = s; S.fogDensity = F.fogD + (T.fogD - F.fogD) * ease(clamp(p * 3, 0, 1));   // the haze lifts first, or the wide shots would be lost in it
+    S.clearColor.set(s.r, s.g, s.b, 1); S.fogColor = lerpC(F.fog, T.sky, k); S.fogDensity = F.fogD + (T.fogD - F.fogD) * ease(clamp(p * 3, 0, 1));   // the haze lifts first, or the wide shots would be lost in it
     L.hemi.diffuse = lerpC(F.hemiSky, T.hemiSky, k); L.hemi.groundColor = lerpC(F.hemiGround, T.hemiGround, k); L.hemi.intensity = F.hemiI + (T.hemiI - F.hemiI) * k;
     L.sun.diffuse = lerpC(F.sun, T.sun, k); L.sun.intensity = F.sunI + (T.sunI - F.sunI) * k;
     L.ip.exposure = F.exposure + (T.exposure - F.exposure) * k; L.ip.contrast = F.contrast + (T.contrast - F.contrast) * k; L.curves.globalSaturation = F.sat + (T.sat - F.sat) * k;
+    L.curves.highlightsDensity = F.grade[1] * (1 - k);
+    L.curves.shadowsDensity = F.grade[3] * (1 - k);
+    L.ip.vignetteWeight = F.vignette * (1 - .58 * k);
     G.M.ground.diffuseColor = lerpC(F.ground, T.ground, k); if (decals) decals.visibility = 1 - k;
     G.FX.weather.emitRate = weather0 * Math.max(0, 1 - p * 4);   // the ash stops early; what's in the air settles
   }

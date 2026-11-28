@@ -32,8 +32,8 @@ export function makeFx() {
   FX.weather = cfg(ps('ash', 2500, FX.weatherAt), { c1: [.78, .74, .7, .75], c2: [.52, .5, .47, .55], size: [.06, .16], life: [10, 16], pow: [.4, 1.2], d1: [-.4, -1, -.2], d2: [.4, -1, .3], box: [[-32, 0, -32], [32, 9, 32]], rate: 480 });   // kept well below the camera, or flakes drift past the lens as big blurry discs
   FX.weather.start();
   const burst = (name, cap, o) => { const p = cfg(ps(name, cap, V(0, 0, 0)), o); p.manualEmitCount = 0; p.start(); return p; };
-  FX.sparks = burst('sparks', 500, { c1: [1, .95, .7, 1], c2: [1, .7, .3, 1], size: [.05, .12], life: [.2, .5], pow: [3, 7], d1: [-1, .2, -1], d2: [1, 1.4, 1], grav: [0, -14, 0], add: true });
-  FX.fire = burst('boomFire', 600, { c1: [1, .75, .3, 1], c2: [1, .4, .08, 1], size: [.5, 1.5], life: [.35, 1.1], pow: [4, 11], d1: [-1, -.2, -1], d2: [1, 1.6, 1], grav: [0, -3, 0], add: true });
+  FX.sparks = burst('sparks', 500, { c1: [1, .96, .80, 1], c2: [1, .48, .14, 1], size: [.05, .11], life: [.2, .5], pow: [3, 7], d1: [-1, .2, -1], d2: [1, 1.4, 1], grav: [0, -14, 0], add: true });
+  FX.fire = burst('boomFire', 600, { c1: [1, .87, .52, 1], c2: [1, .29, .06, .86], size: [.42, 1.35], life: [.28, .96], pow: [4, 11], d1: [-1, -.2, -1], d2: [1, 1.6, 1], grav: [0, -3, 0], add: true });
   FX.smoke = burst('boomSmoke', 260, { c1: [.34, .32, .3, .5], c2: [.46, .44, .41, .38], size: [1.5, 3.6], life: [2, 4], pow: [1, 3.5], d1: [-1, .3, -1], d2: [1, 1.6, 1] });
   FX.dust = burst('dust', 300, { c1: [.55, .5, .45, .55], c2: [.4, .37, .34, .4], size: [.6, 1.5], life: [.6, 1.4], pow: [3, 7], d1: [-1, .05, -1], d2: [1, .45, 1] });
   FX.puff = burst('puff', 200, { c1: [.9, .9, .9, .5], c2: [.7, .7, .7, .3], size: [.2, .5], life: [.2, .5], pow: [1, 3], d1: [-1, -.2, -1], d2: [1, 1, 1] });
@@ -55,13 +55,13 @@ export function makeFx() {
   const canvasTex = (name, n, paint) => { const t = new B.DynamicTexture(name, { width: n, height: n }, S, true); paint(t.getContext(), n); t.update(); t.hasAlpha = true; return t; };
   /* a four-point star with a hot core, for muzzle flashes and blast flashes */
   const starTex = canvasTex('flashStar', 128, (g, n) => { const c = n / 2;
-    const core = g.createRadialGradient(c, c, 0, c, c, c); core.addColorStop(0, 'rgba(255,255,255,1)'); core.addColorStop(.18, 'rgba(255,255,255,.85)'); core.addColorStop(.5, 'rgba(255,255,255,.15)'); core.addColorStop(1, 'rgba(255,255,255,0)');
+    const core = g.createRadialGradient(c, c, 0, c, c, c); core.addColorStop(0, 'rgba(255,255,255,1)'); core.addColorStop(.13, 'rgba(255,255,255,.95)'); core.addColorStop(.34, 'rgba(255,255,255,.28)'); core.addColorStop(1, 'rgba(255,255,255,0)');
     g.fillStyle = core; g.fillRect(0, 0, n, n);
     for (const a of [0, Math.PI / 2, Math.PI / 4, -Math.PI / 4]) { g.save(); g.translate(c, c); g.rotate(a); const long = a % (Math.PI / 2) === 0 ? c : c * .55, gr = g.createLinearGradient(-long, 0, long, 0);
-      gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(.5, 'rgba(255,255,255,.9)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(-long, -n * .02, long * 2, n * .04); g.restore(); } });
+      gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(.5, 'rgba(255,255,255,.9)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.beginPath(); g.moveTo(-long, 0); g.lineTo(0, -n * .032); g.lineTo(long, 0); g.lineTo(0, n * .032); g.fill(); g.restore(); } });
   /* a soft ring, for shockwaves */
   const ringTex = canvasTex('shockRing', 128, (g, n) => { const c = n / 2, gr = g.createRadialGradient(c, c, c * .55, c, c, c);
-    gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(.6, 'rgba(255,255,255,.9)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, n, n); });
+    gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(.46, 'rgba(255,255,255,.13)'); gr.addColorStop(.73, 'rgba(255,255,255,.6)'); gr.addColorStop(.82, 'rgba(255,255,255,.95)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, n, n); });
   /* a ragged dark burn, for scorch marks left by explosions */
   const scorchTex = canvasTex('scorchMark', 128, (g, n) => { const c = n / 2;
     for (let k = 0; k < 14; k++) { const a = Math.random() * 6.28, d = Math.random() * c * .35, r = c * (.35 + Math.random() * .4), x = c + Math.cos(a) * d, y = c + Math.sin(a) * d;

@@ -36,6 +36,7 @@ export function makeIntro() {
     const at = s.at, a = s.a == null ? CAM.a : s.a, b = s.b == null ? CAM.b : s.b;
     cam.target.set(f.at[0] + (at[0] - f.at[0]) * k, f.at[1] + (at[1] - f.at[1]) * k, f.at[2] + (at[2] - f.at[2]) * k);
     cam.radius = f.r + (s.r - f.r) * k; cam.alpha = f.a + (a - f.a) * k; cam.beta = f.b + (b - f.b) * k;
+    G.look.centerAtmosphere();
     if (run.t >= (s.move || 0) + s.hold) {
       if (run.i === run.shots.length - 1) { finish(); return; }
       run.from = { at: s.at, r: s.r, a, b }; run.i++; run.t = 0; say(run.shots[run.i]);
